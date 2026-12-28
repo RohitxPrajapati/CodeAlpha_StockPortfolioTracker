@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeAlpha Stock Portfolio Tracker</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #121826;
+      --surface-2: #1a2234;
+      --border: #253047;
+      --text: #e6edf7;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #132038 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 24px 16px 48px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .title-wrap h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #f8fafc, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .gh-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .gh-link:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; }
+    .kpi-value { font-size: 1.75rem; font-weight: 700; margin-top: 6px; color: #f8fafc; }
+    .kpi-value.green { color: var(--accent-2); }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.55fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 880px) { .main-grid { grid-template-columns: 1fr; } }
+    h2 { font-size: 1.05rem; font-weight: 600; margin-bottom: 14px; color: #f1f5f9; }
+    .chips-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .chip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.86rem;
+      transition: all 0.15s;
+    }
+    .chip:hover, .chip.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+    .chip strong { color: var(--accent); }
+    .form-row { display: flex; flex-direction: column; gap: 12px; }
+    label { font-size: 0.82rem; color: var(--muted); display: block; margin-bottom: 5px; }
+    select, input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+    select:focus, input[type="number"]:focus { border-color: var(--accent); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 15px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: #06121e; flex: 1; }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .btn-export { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .error-msg {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      font-size: 0.84rem;
+      display: none;
+    }
+    .table-wrap { overflow-x: auto; margin-top: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 11px 10px; text-align: right; border-bottom: 1px solid var(--border); }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    tfoot td { font-weight: 700; color: #f8fafc; border-top: 2px solid var(--border); border-bottom: none; }
+    .remove-btn {
+      padding: 5px 9px;
+      font-size: 0.78rem;
+      border-radius: 7px;
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    .empty-state { text-align: center; padding: 32px 12px; color: var(--muted); font-size: 0.92rem; }
+    .alloc-list { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+    .alloc-item-head { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 5px; }
+    .bar-bg { height: 9px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+    .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .export-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-wrap">
+        <h1>CodeAlpha Stock Portfolio Tracker</h1>
+        <p class="subtitle">CodeAlpha Python Programming Internship (M1) · Task 2</p>
+      </div>
+      <a class="gh-link" href="https://github.com/RohitxPrajapati/CodeAlpha_StockPortfolioTracker" target="_blank" rel="noopener noreferrer">
+        View Source on GitHub ↗
+      </a>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">Total Investment</div>
+        <div class="kpi-value green" id="kpiTotal">$0.00</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Total Shares</div>
+        <div class="kpi-value" id="kpiShares">0</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Holdings Count</div>
+        <div class="kpi-value" id="kpiCount">0</div>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <div class="card">
+        <h2>Available Stocks (USD / Share)</h2>
+        <div class="chips-grid" id="stockChips"></div>
+
+        <h2>Add Holding</h2>
+        <form id="addForm" class="form-row" novalidate>
+          <div>
+            <label for="tickerSelect">Stock Ticker</label>
+            <select id="tickerSelect"></select>
+          </div>
+          <div>
+            <label for="qtyInput">Quantity (Positive Integer)</label>
+            <input type="number" id="qtyInput" min="1" step="1" placeholder="e.g. 5" required />
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn-primary">Add Stock</button>
+          </div>
+        </form>
+        <div class="btn-row" style="margin-top: 10px;">
+          <button type="button" id="sampleBtn" class="btn-secondary" style="flex:1;">Load Sample Portfolio</button>
+          <button type="button" id="clearBtn" class="btn-danger">Clear All</button>
+        </div>
+        <div class="error-msg" id="errorMsg"></div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:20px;">
+        <div class="card">
+          <div class="section-head">
+            <h2 style="margin:0;">Portfolio Summary</h2>
+            <div class="export-actions">
+              <button type="button" id="csvBtn" class="btn-export">Download CSV (.csv)</button>
+              <button type="button" id="txtBtn" class="btn-export">Download TXT (.txt)</button>
+            </div>
+          </div>
+          <div class="table-wrap" id="tableWrap"></div>
+        </div>
+
+        <div class="card">
+          <h2>Allocation Breakdown</h2>
+          <div id="allocWrap"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STOCK_PRICES = {
+      AAPL: 180.00,
+      TSLA: 250.00,
+      GOOGL: 175.00,
+      MSFT: 420.00,
+      AMZN: 190.00,
+      NVDA: 135.00,
+      META: 520.00,
+      NFLX: 680.00
+    };
+
+    const BAR_COLORS = ["#38bdf8", "#22c55e", "#a855f7", "#f59e0b", "#ec4899", "#14b8a6", "#f97316", "#6366f1"];
+    let portfolio = {};
+
+    const stockChips = document.getElementById("stockChips");
+    const tickerSelect = document.getElementById("tickerSelect");
+    const qtyInput = document.getElementById("qtyInput");
+    const errorMsg = document.getElementById("errorMsg");
+    const kpiTotal = document.getElementById("kpiTotal");
+    const kpiShares = document.getElementById("kpiShares");
+    const kpiCount = document.getElementById("kpiCount");
+    const tableWrap = document.getElementById("tableWrap");
+    const allocWrap = document.getElementById("allocWrap");
+
+    function showError(msg) {
+      errorMsg.textContent = msg;
+      errorMsg.style.display = "block";
+    }
+    function clearError() {
+      errorMsg.textContent = "";
+      errorMsg.style.display = "none";
+    }
+
+    function initStockControls() {
+      const tickers = Object.keys(STOCK_PRICES);
+      stockChips.innerHTML = "";
+      tickerSelect.innerHTML = "";
+      tickers.forEach((ticker) => {
+        const price = STOCK_PRICES[ticker].toFixed(2);
+        const opt = document.createElement("option");
+        opt.value = ticker;
+        opt.textContent = `${ticker} — $${price}`;
+        tickerSelect.appendChild(opt);
+
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chip";
+        chip.dataset.ticker = ticker;
+        chip.innerHTML = `<strong>${ticker}</strong><span>$${price}</span>`;
+        chip.addEventListener("click", () => {
+          tickerSelect.value = ticker;
+          highlightChip(ticker);
+          qtyInput.focus();
+        });
+        stockChips.appendChild(chip);
+      });
+      highlightChip(tickerSelect.value);
+    }
+
+    function highlightChip(activeTicker) {
+      document.querySelectorAll(".chip").forEach((c) => {
+        c.classList.toggle("active", c.dataset.ticker === activeTicker);
+      });
+    }
+
+    tickerSelect.addEventListener("change", () => highlightChip(tickerSelect.value));
+
+    function getRows() {
+      const sortedTickers = Object.keys(portfolio).sort();
+      let totalInvestment = 0;
+      let totalShares = 0;
+      const items = sortedTickers.map((ticker) => {
+        const qty = portfolio[ticker];
+        const unitPrice = STOCK_PRICES[ticker];
+        const totalValue = qty * unitPrice;
+        totalInvestment += totalValue;
+        totalShares += qty;
+        return { ticker, qty, unitPrice, totalValue };
+      });
+      items.forEach((item) => {
+        item.allocation = totalInvestment > 0 ? (item.totalValue / totalInvestment) * 100 : 0;
+      });
+      return { items, totalInvestment, totalShares };
+    }
+
+    function render() {
+      const { items, totalInvestment, totalShares } = getRows();
+      kpiTotal.textContent = `$${totalInvestment.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      kpiShares.textContent = totalShares.toLocaleString("en-US");
+      kpiCount.textContent = items.length;
+
+      if (items.length === 0) {
+        tableWrap.innerHTML = `<div class="empty-state">No holdings yet. Add a stock or click <strong>Load Sample Portfolio</strong>.</div>`;
+        allocWrap.innerHTML = `<div class="empty-state">Allocation bars will appear once you add stocks.</div>`;
+        return;
+      }
+
+      let rowsHtml = items.map((r) => `
+        <tr>
+          <td><strong>${r.ticker}</strong></td>
+          <td>${r.qty}</td>
+          <td>$${r.unitPrice.toFixed(2)}</td>
+          <td>$${r.totalValue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          <td>${r.allocation.toFixed(2)}%</td>
+          <td><button type="button" class="remove-btn" onclick="removeTicker('${r.ticker}')">Remove</button></td>
+        </tr>
+      `).join("");
+
+      tableWrap.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Ticker</th>
+              <th>Qty</th>
+              <th>Unit Price</th>
+              <th>Total Value</th>
+              <th>Allocation %</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+          <tfoot>
+            <tr>
+              <td>TOTAL INVESTMENT</td>
+              <td>${totalShares}</td>
+              <td>—</td>
+              <td>$${totalInvestment.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+              <td>100.00%</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      `;
+
+      allocWrap.innerHTML = `<div class="alloc-list">` + items.map((r, idx) => `
+        <div>
+          <div class="alloc-item-head">
+            <span><strong>${r.ticker}</strong> (${r.qty} shares)</span>
+            <span>${r.allocation.toFixed(2)}% · $${r.totalValue.toFixed(2)}</span>
+          </div>
+          <div class="bar-bg">
+            <div class="bar-fill" style="width:${r.allocation.toFixed(2)}%; background:${BAR_COLORS[idx % BAR_COLORS.length]};"></div>
+          </div>
+        </div>
+      `).join("") + `</div>`;
+    }
+
+    window.removeTicker = function(ticker) {
+      delete portfolio[ticker];
+      clearError();
+      render();
+    };
+
+    document.getElementById("addForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      clearError();
+      const ticker = tickerSelect.value;
+      const raw = qtyInput.value.trim();
+      const qty = Number(raw);
+      if (!raw || !Number.isInteger(qty) || qty <= 0) {
+        showError("Please enter a valid positive whole number for quantity (e.g., 1, 5, 10).");
+        return;
+      }
+      portfolio[ticker] = (portfolio[ticker] || 0) + qty;
+      qtyInput.value = "";
+      render();
+    });
+
+    document.getElementById("sampleBtn").addEventListener("click", () => {
+      clearError();
+      portfolio = { AAPL: 5, MSFT: 3, NVDA: 10, TSLA: 4 };
+      render();
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      clearError();
+      portfolio = {};
+      render();
+    });
+
+    function getTimestamp() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("csvBtn").addEventListener("click", () => {
+      clearError();
+      const { items, totalInvestment } = getRows();
+      if (items.length === 0) {
+        showError("Add at least one stock before exporting CSV.");
+        return;
+      }
+      const ts = getTimestamp();
+      const lines = ["Timestamp,Ticker,Quantity,Unit Price (USD),Total Value (USD),Allocation (%)"];
+      items.forEach((r) => {
+        lines.push(`${ts},${r.ticker},${r.qty},${r.unitPrice.toFixed(2)},${r.totalValue.toFixed(2)},${r.allocation.toFixed(2)}`);
+      });
+      lines.push("");
+      lines.push(`TOTAL INVESTMENT,,,,${totalInvestment.toFixed(2)},100.00`);
+      downloadFile("portfolio_summary.csv", lines.join("\n"), "text/csv;charset=utf-8;");
+    });
+
+    document.getElementById("txtBtn").addEventListener("click", () => {
+      clearError();
+      const { items, totalInvestment } = getRows();
+      if (items.length === 0) {
+        showError("Add at least one stock before exporting TXT.");
+        return;
+      }
+      const ts = getTimestamp();
+      const sep = "=".repeat(64);
+      const dash = "-".repeat(64);
+      const lines = [
+        sep,
+        "PORTFOLIO SUMMARY",
+        `Generated: ${ts}`,
+        sep,
+        `${"Ticker".padEnd(10)}${"Qty".padStart(8)}${"Unit Price".padStart(14)}${"Total Value".padStart(16)}${"Allocation".padStart(14)}`,
+        dash
+      ];
+      items.forEach((r) => {
+        lines.push(
+          `${r.ticker.padEnd(10)}${String(r.qty).padStart(8)}${("$" + r.unitPrice.toFixed(2)).padStart(14)}${("$" + r.totalValue.toFixed(2)).padStart(16)}${(r.allocation.toFixed(2) + "%").padStart(14)}`
+        );
+      });
+      lines.push(dash);
+      lines.push(`${"TOTAL INVESTMENT".padEnd(32)}${("$" + totalInvestment.toFixed(2)).padStart(16)}${"100.00%".padStart(14)}`);
+      lines.push(sep);
+      downloadFile("portfolio_summary.txt", lines.join("\n"), "text/plain;charset=utf-8;");
+    });
+
+    initStockControls();
+    render();
+  </script>
+</body>
+</html>
